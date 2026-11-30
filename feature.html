@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Growth Chart — One Tree Journal</title>
+<link rel="icon" type="image/svg+xml" href="images/logo.svg">
+<link rel="stylesheet" href="style.css">
+<script src="chart.umd.min.js"></script>
+</head>
+<body>
+
+<button class="nav-toggle" aria-label="Open menu"><span></span><span></span><span></span></button>
+
+<div class="shell">
+  <aside class="rail">
+    <a href="index.html" class="brand"><img class="logo" src="images/logo.svg" alt="">One Tree</a>
+    <div class="brand-sub">a citizen-science field journal</div>
+    <nav>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="why-i-chose.html">Why We Chose These Trees</a></li>
+        <li><a href="science.html">Science Behind the Trees</a></li>
+        <li><a href="location.html">Planting Locations</a></li>
+        <li><a href="monitoring.html">Monitoring Log</a></li>
+        <li><a href="why-it-matters.html">Why It Matters</a></li>
+        <li><a href="feature.html" class="active">Free-Choice Feature</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <section class="section" style="padding-top:96px;">
+      <h1>Growth Chart</h1>
+      <p class="lede">Our chico and calamansi, measured across the semester and plotted on the same axes — plus a simple projection of where each is headed.</p>
+
+      <div class="feature-panel">
+        <h3>Height over time</h3>
+        <div class="growth-box">
+          <canvas id="growthChart" height="120"></canvas>
+          <div class="table-wrap">
+            <table class="compare" id="growthStats" aria-label="Growth summary"></table>
+          </div>
+        </div>
+        <p style="margin-top:18px; font-size:0.9rem;">
+          The numbers shown are sample data. Replace the two height lists in the code with
+          your real Monitoring Log measurements, and the chart and summary table update
+          themselves.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>About this feature</h3>
+      <p>This chart turns our Monitoring Log measurements into a single picture: how fast
+      each tree is actually growing, and how the two compare. The dashed lines extend each
+      tree's own average gain per entry forward, so a visitor can see roughly where each tree
+      is heading. It is a simple straight-line projection, not a forecast. Chico is a slow
+      grower and calamansi is a compact citrus, so we expect the two lines to differ, and
+      comparing them is the point.</p>
+    </section>
+
+    <script>
+      // ── EDIT THESE with your real Monitoring Log measurements (cm) ──────────
+      // One height per entry, in order: baseline, mid-semester, final.
+      // These are SAMPLE numbers. Replace them.
+      const entryDates = ['Entry 1 (Baseline)', 'Entry 2 (Mid-sem)', 'Entry 3 (Final)'];
+      const trees = [
+        { name: 'Chico (Buhuan)',      color: '#3C6B4A', heights: [30, 36, 43] },
+        { name: 'Calamansi (Alcate)',  color: '#B8863B', heights: [35, 52, 70] }
+      ];
+      // ───────────────────────────────────────────────────────────────────────
+
+      const labels = [...entryDates, 'Projected +1 term', 'Projected +2 terms'];
+      const datasets = [];
+      const statsRows = [];
+
+      trees.forEach(function (t) {
+        const n = t.heights.length;
+        const last = t.heights[n - 1];
+        const avgGain = (last - t.heights[0]) / (n - 1);
+
+        // measured: solid line
+        datasets.push({
+          label: t.name + ' — measured',
+          data: t.heights.concat([null, null]),
+          borderColor: t.color,
+          backgroundColor: t.color,
+          borderWidth: 3,
+          pointRadius: 5,
+          pointBackgroundColor: t.color,
+          tension: 0.25,
+          fill: false
+        });
+
+        // projected: dashed line, starting from the last measured point
+        const proj = t.heights.map(function () { return null; });
+        proj[n - 1] = last;
+        proj.push(Math.round(last + avgGain), Math.round(last + avgGain * 2));
+        datasets.push({
+          label: t.name + ' — projected',
+          data: proj,
+          borderColor: t.color,
+          backgroundColor: t.color,
+          borderDash: [6, 6],
+          borderWidth: 2,
+          pointRadius: 4,
+          pointStyle: 'rectRot',
+          fill: false
+        });
+
+        statsRows.push(
+          '<tr><th scope="row">' + t.name + '</th>' +
+          '<td>' + t.heights[0] + ' cm</td>' +
+          '<td>' + last + ' cm</td>' +
+          '<td>' + (last - t.heights[0]) + ' cm</td>' +
+          '<td>' + avgGain.toFixed(1) + ' cm</td></tr>'
+        );
+      });
+
+      document.getElementById('growthStats').innerHTML =
+        '<thead><tr><th></th><th>Start</th><th>Latest</th><th>Total growth</th><th>Avg gain per entry</th></tr></thead>' +
+        '<tbody>' + statsRows.join('') + '</tbody>';
+
+      new Chart(document.getElementById('growthChart').getContext('2d'), {
+        type: 'line',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#211D14', font: { family: 'IBM Plex Sans' } } }
+          },
+          scales: {
+            x: { ticks: { color: '#211D14' }, grid: { color: 'rgba(33,29,20,0.08)' } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#211D14' },
+              grid: { color: 'rgba(33,29,20,0.08)' },
+              title: { display: true, text: 'Height (cm)', color: '#211D14' }
+            }
+          }
+        }
+      });
+    </script>
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
